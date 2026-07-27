@@ -1,13 +1,13 @@
 const WINDOW_SAFE_MARGIN = 10;
 
 const SINGLE_PANEL_SIZES = {
-  single: { width: 196, height: 180 },
-  triple: { width: 204, height: 286 },
+  single: { width: 196, height: 142 },
+  triple: { width: 204, height: 142 },
 };
 
 const MULTI_PANEL_SIZES = {
-  single: { baseWidth: 24, panelWidth: 140, height: 158 },
-  triple: { baseWidth: 24, panelWidth: 140, height: 234 },
+  single: { width: 196, baseHeight: 54, panelHeight: 78 },
+  triple: { width: 204, baseHeight: 54, panelHeight: 78 },
 };
 
 function getWindowSize(style, panelCount) {
@@ -24,11 +24,11 @@ function getWindowSize(style, panelCount) {
 
   const card = MULTI_PANEL_SIZES[normalizedStyle];
   return {
-    width:
-      card.baseWidth +
-      card.panelWidth * normalizedPanelCount +
+    width: card.width + WINDOW_SAFE_MARGIN * 2,
+    height:
+      card.baseHeight +
+      card.panelHeight * normalizedPanelCount +
       WINDOW_SAFE_MARGIN * 2,
-    height: card.height + WINDOW_SAFE_MARGIN * 2,
   };
 }
 
