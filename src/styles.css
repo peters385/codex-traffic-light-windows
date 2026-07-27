@@ -8,7 +8,6 @@
   background: transparent;
   user-select: none;
   --text-main: #30343b;
-  --inactive: #d6d9de;
   --working: #f5b942;
   --waiting: #ef5b5b;
   --done: #34c76f;
@@ -54,7 +53,7 @@ button {
   flex-direction: column;
   align-items: center;
   box-sizing: border-box;
-  padding: 24px 24px 20px;
+  padding: 24px 18px 20px;
   color: var(--text-main);
   background: rgba(255, 255, 255, 0.74);
   box-shadow: 0 8px 30px rgba(30, 40, 60, 0.08);
@@ -68,6 +67,42 @@ button {
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
 }
 
+.panel-grid {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--panel-count, 1), minmax(0, 1fr));
+}
+
+.panels-1 {
+  --panel-count: 1;
+}
+
+.panels-2 {
+  --panel-count: 2;
+}
+
+.panels-3 {
+  --panel-count: 3;
+}
+
+.status-panel {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.status-panel + .status-panel {
+  border-left: 1px solid rgba(48, 52, 59, 0.1);
+}
+
+.dark .status-panel + .status-panel {
+  border-left-color: rgba(255, 255, 255, 0.1);
+}
+
 .status-header {
   width: 100%;
   min-height: 28px;
@@ -76,7 +111,11 @@ button {
   justify-content: center;
   gap: 8px;
   box-sizing: border-box;
-  padding: 0 20px;
+  padding: 0 18px;
+}
+
+.status-panel:last-child .status-header {
+  padding-right: 30px;
 }
 
 .status-title {
@@ -143,6 +182,7 @@ button {
 
 .close {
   position: absolute;
+  z-index: 3;
   top: 12px;
   right: 12px;
   width: 22px;
@@ -156,9 +196,6 @@ button {
   background: rgba(48, 52, 59, 0.06);
   cursor: pointer;
   -webkit-app-region: no-drag;
-  transition:
-    color 120ms ease,
-    background 120ms ease;
 }
 
 .close:hover {
@@ -232,7 +269,11 @@ button {
   transform: scale(1);
   background:
     radial-gradient(circle at 34% 27%, rgba(255, 255, 255, 0.68) 0 8%, transparent 20%),
-    radial-gradient(circle at 50% 58%, var(--lamp-color) 0%, color-mix(in srgb, var(--lamp-color) 74%, #30343b 26%) 72%);
+    radial-gradient(
+      circle at 50% 58%,
+      var(--lamp-color) 0%,
+      color-mix(in srgb, var(--lamp-color) 74%, #30343b 26%) 72%
+    );
   box-shadow:
     inset 0 -3px 9px rgba(48, 52, 59, 0.18),
     inset 0 2px 6px rgba(255, 255, 255, 0.24),
@@ -274,11 +315,6 @@ button {
   color: rgba(48, 52, 59, 0.72);
   background: rgba(255, 255, 255, 0.58);
   cursor: pointer;
-  transition:
-    color 120ms ease,
-    background 120ms ease,
-    border-color 120ms ease,
-    transform 120ms ease;
 }
 
 .control-button:hover {
@@ -301,8 +337,7 @@ button {
 }
 
 .single .body {
-  justify-content: flex-start;
-  padding: 22px 22px 18px;
+  padding: 22px 16px 18px;
 }
 
 .single .single-light {

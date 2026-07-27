@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Codex Traffic Light Web Monitor",
+  "version": "0.2.0",
+  "description": "Sends local ChatGPT Chat and Work status to Codex Traffic Light for Windows.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnjzP/ml0pddGFha1V8e52/Mxp+hjnanafvj0jeGcUG9qtd3crpd+C4WeLPHAlQtxXbhLV+ZF0RM/oNBcMU70A50dXZZiplarI0p7AarQApFSjM9VoXTVVP7Ao1Gw7NbQtplMsj7A/slIm92u5D5jn5SUC+NzdlWbkaJCKwOSQfRDNw8le6uhIUCvEQXGgfbOc4Qt985/uHB/HqB+C3OQvQY/M2XvbnZYDnpgfjAnN+LBPU8YbyqwlIfiAfSZWSCo2ucCv3O+tyjXLZsm4mUJGWc/5SbuXFFdipI8w247ID75cCJ4gOVwVb8UkUR0KGyc7coaeV0R/457V62lGCJd0QIDAQAB",
+  "minimum_chrome_version": "109",
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
+      "js": ["detector.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Codex Traffic Light Web Monitor",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}

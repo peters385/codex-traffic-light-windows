@@ -13,6 +13,8 @@ const {
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { WebChannelRegistry } = require("./channel-state.cjs");
+const { startWebBridge } = require("./web-bridge.cjs");
 
 const VALID_STATES = new Set(["working", "done", "waiting", "idle", "quit"]);
 const APP_ID = "com.codex.traffic-light";
@@ -20,10 +22,12 @@ const APP_TITLE = "Codex 红绿灯";
 const DONE_AUTO_IDLE_MS = 10 * 60 * 1000;
 const DESKTOP_MONITOR_POLL_MS = 800;
 const DESKTOP_MONITOR_START_GRACE_MS = 5 * 60 * 1000;
+const WEB_EXTENSION_ID = "jhhimgcdanidhihikmaopgpigbkkfjae";
+const WEB_BRIDGE_PORTS = [17368, 17369, 17370, 17371, 17372];
 const WINDOW_SAFE_MARGIN = 14;
 const CARD_SIZES = {
-  single: { width: 236, height: 304 },
-  triple: { width: 260, height: 414 },
+  single: { width: 236, height: 304, panelIncrement: 216 },
+  triple: { width: 260, height: 414, panelIncrement: 240 },
 };
 
 const userProfile = os.homedir();
@@ -43,6 +47,9 @@ const positionPath = path.join(runtimeDir, "window-position.json");
 const rendererDiagnosticsPath = path.join(runtimeDir, "renderer-diagnostics.json");
 const distPath = path.join(__dirname, "../dist/index.html");
 const appIconPath = path.join(__dirname, "assets", "app-icon.ico");
+const browserExtensionPath = app.isPackaged
+  ? path.join(process.resourcesPath, "browser-extension")
+  : path.join(__dirname, "../browser-extension");
 
 let mainWindow = null;
 let tray = null;
@@ -53,6 +60,16 @@ let lastStateUpdatedAt = 0;
 let desktopMonitorTimer = null;
 let desktopMonitorLastKey = "";
 let desktopMonitorStartedAtMs = Date.now();
+let webBridge = null;
+let webBridgeError = "";
+let webChannelPruneTimer = null;
+let lastChannelSnapshotKey = "";
+let lastWebExtensionSeenAt = 0;
+let lastWebExtensionConnected = false;
+const webChannelRegistry = new WebChannelRegistry({
+  heartbeatTimeoutMs: 20_000,
+  doneTimeoutMs: DONE_AUTO_IDLE_MS,
+});
 
 const defaultPreferences = {
   muted: false,
@@ -734,10 +751,22 @@ function readWindowPosition() {
   };
 }
 
-function getWindowSize(preferences = readPreferences()) {
+function getChannelSnapshot(nowMs = Date.now()) {
+  return webChannelRegistry.snapshot(readStatePayload(), nowMs);
+}
+
+function getVisiblePanelCount(nowMs = Date.now()) {
+  return Math.max(1, getChannelSnapshot(nowMs).length);
+}
+
+function getWindowSize(preferences = readPreferences(), panelCount = getVisiblePanelCount()) {
   const cardSize = preferences.style === "single" ? CARD_SIZES.single : CARD_SIZES.triple;
+  const normalizedPanelCount = clamp(Number(panelCount) || 1, 1, 3);
   return {
-    width: cardSize.width + WINDOW_SAFE_MARGIN * 2,
+    width:
+      cardSize.width +
+      cardSize.panelIncrement * (normalizedPanelCount - 1) +
+      WINDOW_SAFE_MARGIN * 2,
     height: cardSize.height + WINDOW_SAFE_MARGIN * 2,
   };
 }
@@ -746,10 +775,10 @@ function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
 
-function resizeWindowForPreferences(preferences) {
+function resizeWindowForPreferences(preferences, panelCount = getVisiblePanelCount()) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
 
-  const target = getWindowSize(preferences);
+  const target = getWindowSize(preferences, panelCount);
   const current = mainWindow.getBounds();
   const display = screen.getDisplayMatching(current).workArea;
   const nextBounds = {
@@ -805,6 +834,7 @@ function createWindow() {
   });
   mainWindow.webContents.once("did-finish-load", () => {
     showMainWindow();
+    sendChannelStates(true);
     writeRendererDiagnostics("did-finish-load");
   });
   mainWindow.webContents.on("did-fail-load", (_, errorCode, errorDescription, validatedURL) => {
@@ -916,6 +946,7 @@ function startPollingState() {
     }
     scheduleDoneAutoIdle(state);
     sendState(state);
+    sendChannelStates();
   }, 300);
 }
 
@@ -930,6 +961,7 @@ function applyState(state, event) {
   }
   scheduleDoneAutoIdle(payload.state);
   sendState(payload.state);
+  sendChannelStates();
   return payload.state;
 }
 
@@ -976,6 +1008,7 @@ function scheduleDoneAutoIdle(state) {
       lastState = next.state;
       lastStateUpdatedAt = next.updated_at;
       sendState(next.state);
+      sendChannelStates();
       return;
     }
 
@@ -987,6 +1020,7 @@ function scheduleDoneAutoIdle(state) {
         lastState = next.state;
         lastStateUpdatedAt = next.updated_at;
         sendState(next.state);
+        sendChannelStates();
       }
     }, remainingMs);
   }
@@ -1001,10 +1035,68 @@ function sendState(state) {
   }
 }
 
+function sendChannelStates(force = false) {
+  const channels = getChannelSnapshot();
+  const snapshotKey = JSON.stringify(channels);
+  if (!force && snapshotKey === lastChannelSnapshotKey) return channels;
+  lastChannelSnapshotKey = snapshotKey;
+
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("channel-states-change", channels);
+    resizeWindowForPreferences(readPreferences(), Math.max(1, channels.length));
+    setTimeout(() => {
+      writeRendererDiagnostics("channel-states-change");
+    }, 120);
+  }
+  rebuildMenus();
+  return channels;
+}
+
+function startWebChannelPruning() {
+  if (webChannelPruneTimer) clearInterval(webChannelPruneTimer);
+  webChannelPruneTimer = setInterval(() => {
+    if (webChannelRegistry.prune()) sendChannelStates();
+    const connected = Date.now() - lastWebExtensionSeenAt <= 20_000;
+    if (connected !== lastWebExtensionConnected) {
+      lastWebExtensionConnected = connected;
+      rebuildMenus();
+    }
+  }, 1000);
+}
+
+function applyWebChannelState(payload) {
+  const wasConnected = lastWebExtensionConnected;
+  lastWebExtensionSeenAt = Date.now();
+  lastWebExtensionConnected = true;
+  const accepted = webChannelRegistry.update(payload);
+  if (accepted) sendChannelStates();
+  if (!wasConnected) rebuildMenus();
+  return accepted;
+}
+
+function startChatGptWebBridge() {
+  startWebBridge({
+    ports: WEB_BRIDGE_PORTS,
+    extensionId: WEB_EXTENSION_ID,
+    appVersion: app.getVersion(),
+    onState: applyWebChannelState,
+  })
+    .then((bridge) => {
+      webBridge = bridge;
+      webBridgeError = "";
+      rebuildMenus();
+    })
+    .catch((error) => {
+      webBridgeError = String(error && error.message ? error.message : error);
+      rebuildMenus();
+    });
+  startWebChannelPruning();
+}
+
 function sendPreferences(preferences = readPreferences()) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send("preferences-change", preferences);
-    resizeWindowForPreferences(preferences);
+    resizeWindowForPreferences(preferences, getVisiblePanelCount());
   }
 }
 
@@ -1020,6 +1112,12 @@ function rebuildMenus() {
 }
 
 function buildTrayMenu(preferences) {
+  const webExtensionConnected = Date.now() - lastWebExtensionSeenAt <= 20_000;
+  const webBridgeStatus = webBridge
+    ? `本机桥接已启动（端口 ${webBridge.port}）`
+    : webBridgeError
+      ? `本机桥接启动失败：${webBridgeError}`
+      : "本机桥接正在启动";
   return Menu.buildFromTemplate([
     {
       label: "测试灯光",
@@ -1028,6 +1126,38 @@ function buildTrayMenu(preferences) {
         { label: "绿灯：可以验收", click: () => setManualState("done") },
         { label: "红灯：等你确认", click: () => setManualState("waiting") },
         { label: "空闲：全暗", click: () => setManualState("idle") },
+      ],
+    },
+    { type: "separator" },
+    {
+      label: "ChatGPT 网页扩展",
+      submenu: [
+        {
+          label: "打开扩展安装目录",
+          click: () => shell.openPath(browserExtensionPath),
+        },
+        {
+          label: "查看安装说明",
+          click: () => shell.openPath(path.join(browserExtensionPath, "INSTALL.md")),
+        },
+        {
+          label: webExtensionConnected ? "连接状态：已连接" : "连接状态：未连接",
+          enabled: false,
+        },
+        {
+          label: "查看连接详情",
+          click: () => {
+            dialog.showMessageBox({
+              type: webBridgeError ? "warning" : "info",
+              title: APP_TITLE,
+              message: webExtensionConnected
+                ? "ChatGPT 网页扩展已连接"
+                : "尚未检测到 ChatGPT 网页扩展",
+              detail: `${webBridgeStatus}\n\n扩展 ID：${WEB_EXTENSION_ID}\n扩展目录：${browserExtensionPath}`,
+              buttons: ["好的"],
+            });
+          },
+        },
       ],
     },
     { type: "separator" },
@@ -1117,6 +1247,7 @@ function buildAppMenu(preferences) {
 }
 
 ipcMain.handle("get-state", () => readState());
+ipcMain.handle("get-channel-states", () => getChannelSnapshot());
 ipcMain.handle("get-preferences", () => readPreferences());
 ipcMain.handle("install-hooks", () => installCodexHooks());
 ipcMain.handle("get-paths", () => ({
@@ -1150,6 +1281,7 @@ app.whenReady().then(() => {
   });
 
   createWindow();
+  startChatGptWebBridge();
   rebuildMenus();
 
   if (!readJson(preferencesPath, {}).hookTrustReminderShown) {
@@ -1171,6 +1303,8 @@ app.on("before-quit", () => {
   if (pollTimer) clearInterval(pollTimer);
   if (desktopMonitorTimer) clearInterval(desktopMonitorTimer);
   if (doneIdleTimer) clearTimeout(doneIdleTimer);
+  if (webChannelPruneTimer) clearInterval(webChannelPruneTimer);
+  if (webBridge && webBridge.server) webBridge.server.close();
 });
 
 app.on("window-all-closed", () => {

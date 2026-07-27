@@ -1,8 +1,8 @@
 {
   "name": "codex-traffic-light-windows",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Windows Codex traffic light status monitor",
+  "description": "Windows floating status monitor for Codex and ChatGPT",
   "author": "Codex Traffic Light Contributors",
   "license": "MIT",
   "homepage": "https://github.com/peters385/codex-traffic-light-windows#readme",
@@ -15,6 +15,9 @@
   },
   "keywords": [
     "codex",
+    "chatgpt",
+    "chrome-extension",
+    "edge-extension",
     "traffic-light",
     "electron",
     "windows",
@@ -27,6 +30,7 @@
     "dev:electron": "electron .",
     "dev": "concurrently -k \"npm run dev:vite\" \"wait-on http://localhost:5173 && npm run dev:electron\"",
     "build": "vite build",
+    "test": "node --test tests/*.test.cjs",
     "start": "npm run build && electron .",
     "dist:win": "node scripts/dist-win.cjs"
   },
@@ -53,6 +57,13 @@
       "electron/**/*",
       "package.json"
     ],
+    "extraResources": [
+      {
+        "from": "browser-extension",
+        "to": "browser-extension",
+        "filter": ["**/*"]
+      }
+    ],
     "directories": {
       "output": "release"
     },
@@ -68,6 +79,7 @@
       ]
     },
     "nsis": {
+      "artifactName": "Codex.Setup.${version}.${ext}",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,

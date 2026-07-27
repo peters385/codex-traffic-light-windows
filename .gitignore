@@ -9,3 +9,4 @@ renderer-diagnostics.json
 *.bak
 *.log
 *.tsbuildinfo
+.tmp-*/
