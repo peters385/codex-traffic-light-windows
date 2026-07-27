@@ -233,8 +233,8 @@ button {
 
 .lamp {
   --lamp-color: var(--working);
-  width: 54px;
-  height: 54px;
+  width: 48px;
+  height: 48px;
   border: 0;
   padding: 0;
   border-radius: 50%;
@@ -356,9 +356,9 @@ button {
 }
 
 .panels-1.triple .lights {
-  grid-template-columns: repeat(3, 54px);
+  grid-template-columns: repeat(3, 48px);
   grid-auto-flow: column;
-  gap: 10px;
+  gap: 9px;
   margin-top: 6px;
 }
 
@@ -390,6 +390,7 @@ button {
 .panels-3 .status-panel + .status-panel {
   border-top: 1px solid rgba(48, 52, 59, 0.1);
   border-left: 0;
+  padding-top: 8px;
 }
 
 .dark.panels-2 .status-panel + .status-panel,
@@ -429,20 +430,22 @@ button {
 .panels-3 .lights,
 .panels-2 .single-light,
 .panels-3 .single-light {
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .panels-2.triple .lights,
 .panels-3.triple .lights {
-  grid-template-columns: repeat(3, 44px);
+  grid-template-columns: repeat(3, 38px);
   grid-auto-flow: column;
   gap: 8px;
 }
 
 .panels-2.triple .lamp,
-.panels-3.triple .lamp {
-  width: 44px;
-  height: 44px;
+.panels-3.triple .lamp,
+.panels-2.single .lamp,
+.panels-3.single .lamp {
+  width: 38px;
+  height: 38px;
 }
 
 .panels-2.single .single-light,
