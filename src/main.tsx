@@ -201,7 +201,7 @@ function App() {
             aria-label="切换样式"
             onClick={() => updatePreferences({ style: single ? "triple" : "single" })}
           >
-            {single ? <List size={17} strokeWidth={2.2} /> : <Circle size={15} strokeWidth={2.4} />}
+            {single ? <List size={14} strokeWidth={2.2} /> : <Circle size={13} strokeWidth={2.4} />}
           </button>
           <button
             className="control-button"
@@ -209,7 +209,7 @@ function App() {
             aria-label="明暗模式"
             onClick={() => updatePreferences({ theme: dark ? "light" : "dark" })}
           >
-            {dark ? <Sun size={17} strokeWidth={2.2} /> : <Moon size={16} strokeWidth={2.2} />}
+            {dark ? <Sun size={14} strokeWidth={2.2} /> : <Moon size={14} strokeWidth={2.2} />}
           </button>
           <button
             className="control-button"
@@ -218,9 +218,9 @@ function App() {
             onClick={() => updatePreferences({ muted: !preferences.muted })}
           >
             {preferences.muted ? (
-              <BellOff size={17} strokeWidth={2.2} />
+              <BellOff size={14} strokeWidth={2.2} />
             ) : (
-              <Bell size={17} strokeWidth={2.2} />
+              <Bell size={14} strokeWidth={2.2} />
             )}
           </button>
         </div>
