@@ -8,13 +8,13 @@ test("uses compact vertical sizes for a single panel", () => {
 });
 
 test("uses low horizontal sizes for multiple panels", () => {
-  assert.deepEqual(getWindowSize("single", 2), { width: 376, height: 142 });
-  assert.deepEqual(getWindowSize("single", 3), { width: 542, height: 142 });
-  assert.deepEqual(getWindowSize("triple", 2), { width: 500, height: 142 });
-  assert.deepEqual(getWindowSize("triple", 3), { width: 728, height: 142 });
+  assert.deepEqual(getWindowSize("single", 2), { width: 324, height: 178 });
+  assert.deepEqual(getWindowSize("single", 3), { width: 464, height: 178 });
+  assert.deepEqual(getWindowSize("triple", 2), { width: 324, height: 254 });
+  assert.deepEqual(getWindowSize("triple", 3), { width: 464, height: 254 });
 });
 
 test("normalizes invalid style and panel counts", () => {
   assert.deepEqual(getWindowSize("unknown", 0), { width: 224, height: 306 });
-  assert.deepEqual(getWindowSize("single", 99), { width: 542, height: 142 });
+  assert.deepEqual(getWindowSize("single", 99), { width: 464, height: 178 });
 });

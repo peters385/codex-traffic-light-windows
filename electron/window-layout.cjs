@@ -6,8 +6,8 @@ const SINGLE_PANEL_SIZES = {
 };
 
 const MULTI_PANEL_SIZES = {
-  single: { baseWidth: 24, panelWidth: 166, height: 122 },
-  triple: { baseWidth: 24, panelWidth: 228, height: 122 },
+  single: { baseWidth: 24, panelWidth: 140, height: 158 },
+  triple: { baseWidth: 24, panelWidth: 140, height: 234 },
 };
 
 function getWindowSize(style, panelCount) {
