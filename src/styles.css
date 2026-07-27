@@ -11,8 +11,8 @@
   --working: #f5b942;
   --waiting: #ef5b5b;
   --done: #34c76f;
-  --window-safe-margin: 14px;
-  --card-radius: 24px;
+  --window-safe-margin: 10px;
+  --card-radius: 20px;
 }
 
 html,
@@ -53,7 +53,7 @@ button {
   flex-direction: column;
   align-items: center;
   box-sizing: border-box;
-  padding: 24px 18px 20px;
+  padding: 12px 12px 10px;
   color: var(--text-main);
   background: rgba(255, 255, 255, 0.74);
   box-shadow: 0 8px 30px rgba(30, 40, 60, 0.08);
@@ -73,6 +73,7 @@ button {
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(var(--panel-count, 1), minmax(0, 1fr));
+  align-items: stretch;
 }
 
 .panels-1 {
@@ -93,6 +94,7 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-start;
 }
 
 .status-panel + .status-panel {
@@ -111,11 +113,11 @@ button {
   justify-content: center;
   gap: 8px;
   box-sizing: border-box;
-  padding: 0 18px;
+  padding: 0 12px;
 }
 
 .status-panel:last-child .status-header {
-  padding-right: 30px;
+  padding-right: 24px;
 }
 
 .status-title {
@@ -183,10 +185,10 @@ button {
 .close {
   position: absolute;
   z-index: 3;
-  top: 12px;
-  right: 12px;
-  width: 22px;
-  height: 22px;
+  top: 7px;
+  right: 7px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -220,8 +222,8 @@ button {
 }
 
 .lights {
-  gap: 14px;
-  margin-top: 16px;
+  gap: 10px;
+  margin-top: 8px;
 }
 
 .single-light {
@@ -231,8 +233,8 @@ button {
 
 .lamp {
   --lamp-color: var(--working);
-  width: 72px;
-  height: 72px;
+  width: 54px;
+  height: 54px;
   border: 0;
   padding: 0;
   border-radius: 50%;
@@ -299,14 +301,14 @@ button {
 
 .controls {
   display: flex;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 7px;
+  margin-top: 8px;
   -webkit-app-region: no-drag;
 }
 
 .control-button {
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   border: 1px solid rgba(48, 52, 59, 0.08);
   border-radius: 50%;
   padding: 0;
@@ -336,17 +338,91 @@ button {
   background: rgba(255, 255, 255, 0.16);
 }
 
-.single .body {
-  padding: 22px 16px 18px;
-}
-
 .single .single-light {
   width: 100%;
-  margin-top: 8px;
+  margin-top: 4px;
 }
 
 .single .controls {
-  margin-top: 8px;
+  margin-top: 6px;
+}
+
+.panels-2 .body,
+.panels-3 .body {
+  padding: 12px 12px 10px;
+}
+
+.panels-2 .panel-grid,
+.panels-3 .panel-grid {
+  align-items: center;
+}
+
+.panels-2 .status-panel,
+.panels-3 .status-panel {
+  min-height: 54px;
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 6px;
+  box-sizing: border-box;
+}
+
+.panels-2 .status-header,
+.panels-3 .status-header {
+  width: auto;
+  min-height: 24px;
+  flex: 0 0 auto;
+  gap: 5px;
+  padding: 0;
+}
+
+.panels-2 .status-panel:last-child .status-header,
+.panels-3 .status-panel:last-child .status-header {
+  padding-right: 0;
+}
+
+.panels-2 .status-title,
+.panels-3 .status-title {
+  font-size: 11px;
+}
+
+.panels-2 .status-badge,
+.panels-3 .status-badge {
+  min-width: 46px;
+  height: 20px;
+  padding: 0 6px;
+  font-size: 10px;
+}
+
+.panels-2 .lights,
+.panels-3 .lights,
+.panels-2 .single-light,
+.panels-3 .single-light {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.panels-2.triple .lights,
+.panels-3.triple .lights {
+  grid-template-columns: repeat(3, 34px);
+  grid-auto-flow: column;
+  gap: 6px;
+}
+
+.panels-2.triple .lamp,
+.panels-3.triple .lamp {
+  width: 34px;
+  height: 34px;
+}
+
+.panels-2.single .single-light,
+.panels-3.single .single-light {
+  width: 54px;
+}
+
+.panels-2 .controls,
+.panels-3 .controls {
+  margin-top: 6px;
 }
 
 @keyframes pulse {

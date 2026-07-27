@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Codex Traffic Light UI Preview</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const frameWidth = Number(params.get("width"));
+      const frameHeight = Number(params.get("height"));
+      if (frameWidth > 0 && frameHeight > 0) {
+        const style = document.createElement("style");
+        style.textContent = `.shell { width: ${frameWidth}px !important; height: ${frameHeight}px !important; }`;
+        document.head.appendChild(style);
+      }
+      const channels = (params.get("channels") || "")
+        .split(",")
+        .filter(Boolean)
+        .map((entry) => {
+          const [channel, state] = entry.split(":");
+          return {
+            channel,
+            state,
+            updatedAt: Date.now(),
+            reason: "preview",
+          };
+        });
+      let preferences = {
+        muted: false,
+        theme: params.get("theme") === "light" ? "light" : "dark",
+        style: params.get("style") === "single" ? "single" : "triple",
+        startWithWindows: false,
+      };
+
+      window.codexTrafficLight = {
+        onStateChange: () => () => {},
+        onChannelStatesChange: () => () => {},
+        onPreferencesChange: () => () => {},
+        getState: async () => "idle",
+        getChannelStates: async () => channels,
+        setState: () => {},
+        getPreferences: async () => preferences,
+        setPreferences: (patch) => {
+          preferences = { ...preferences, ...patch };
+        },
+        installHooks: async () => "",
+        getPaths: async () => ({}),
+        quit: () => {},
+      };
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

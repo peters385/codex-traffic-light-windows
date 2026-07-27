@@ -58,6 +58,13 @@ const channelLabels: Record<DisplayChannel, string> = {
   all: "全部状态",
 };
 
+const compactChannelLabels: Record<DisplayChannel, string> = {
+  chat: "Chat",
+  work: "Work",
+  codex: "Codex",
+  all: "All",
+};
+
 const lightColor: Record<(typeof orderedLights)[number], string> = {
   waiting: "#EF5B5B",
   working: "#F5B942",
@@ -77,7 +84,15 @@ type PanelState = {
   state: Exclude<LightState, "quit">;
 };
 
-function StatusPanel({ panel, single }: { panel: PanelState; single: boolean }) {
+function StatusPanel({
+  panel,
+  single,
+  compact,
+}: {
+  panel: PanelState;
+  single: boolean;
+  compact: boolean;
+}) {
   const activeLight = panel.state === "idle" ? "idle" : panel.state;
   const lights = single
     ? [activeLight === "idle" ? "working" : activeLight]
@@ -86,7 +101,9 @@ function StatusPanel({ panel, single }: { panel: PanelState; single: boolean }) 
   return (
     <section className="status-panel">
       <header className="status-header">
-        <div className="status-title">{channelLabels[panel.channel]}</div>
+        <div className="status-title">
+          {compact ? compactChannelLabels[panel.channel] : channelLabels[panel.channel]}
+        </div>
         <div className={`status-badge ${panel.state}`}>{statusBadge[panel.state]}</div>
       </header>
 
@@ -141,6 +158,7 @@ function App() {
 
   const dark = preferences.theme === "dark";
   const single = preferences.style === "single";
+  const compact = panels.length > 1;
 
   const updatePreferences = (patch: Partial<Preferences>) => {
     const next = { ...preferences, ...patch };
@@ -167,7 +185,12 @@ function App() {
 
         <div className="panel-grid">
           {panels.map((panel) => (
-            <StatusPanel key={panel.channel} panel={panel} single={single} />
+            <StatusPanel
+              key={panel.channel}
+              panel={panel}
+              single={single}
+              compact={compact}
+            />
           ))}
         </div>
 

@@ -15,6 +15,9 @@ const os = require("os");
 const path = require("path");
 const { WebChannelRegistry } = require("./channel-state.cjs");
 const { startWebBridge } = require("./web-bridge.cjs");
+const {
+  getWindowSize: calculateWindowSize,
+} = require("./window-layout.cjs");
 
 const VALID_STATES = new Set(["working", "done", "waiting", "idle", "quit"]);
 const APP_ID = "com.codex.traffic-light";
@@ -24,12 +27,6 @@ const DESKTOP_MONITOR_POLL_MS = 800;
 const DESKTOP_MONITOR_START_GRACE_MS = 5 * 60 * 1000;
 const WEB_EXTENSION_ID = "jhhimgcdanidhihikmaopgpigbkkfjae";
 const WEB_BRIDGE_PORTS = [17368, 17369, 17370, 17371, 17372];
-const WINDOW_SAFE_MARGIN = 14;
-const CARD_SIZES = {
-  single: { width: 236, height: 304, panelIncrement: 216 },
-  triple: { width: 260, height: 414, panelIncrement: 240 },
-};
-
 const userProfile = os.homedir();
 const codexHome = process.env.CODEX_HOME || path.join(userProfile, ".codex");
 const codexBin = path.join(codexHome, "bin");
@@ -760,15 +757,7 @@ function getVisiblePanelCount(nowMs = Date.now()) {
 }
 
 function getWindowSize(preferences = readPreferences(), panelCount = getVisiblePanelCount()) {
-  const cardSize = preferences.style === "single" ? CARD_SIZES.single : CARD_SIZES.triple;
-  const normalizedPanelCount = clamp(Number(panelCount) || 1, 1, 3);
-  return {
-    width:
-      cardSize.width +
-      cardSize.panelIncrement * (normalizedPanelCount - 1) +
-      WINDOW_SAFE_MARGIN * 2,
-    height: cardSize.height + WINDOW_SAFE_MARGIN * 2,
-  };
+  return calculateWindowSize(preferences.style, panelCount);
 }
 
 function clamp(value, min, max) {
