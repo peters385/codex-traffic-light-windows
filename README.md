@@ -2,7 +2,9 @@
 
 <img src="docs/images/hero.png" alt="Codex Traffic Light hero image" width="720">
 
-A small Windows floating status light for Codex, ChatGPT Chat, and ChatGPT Work. Leave tasks running in the background and still know whether each one is working, waiting for you, ready for review, or idle.
+A small Windows floating status light for local Codex and ChatGPT Web. It connects to Codex through local hooks and session events, and to `chatgpt.com` through the included Chrome/Edge extension, so you can leave tasks running in the background and still know whether each one is working, waiting for you, ready for review, or idle.
+
+> **ChatGPT Web connection:** Install the included browser extension to monitor Chat and Work on `chatgpt.com`. The extension connects to the desktop app only through `127.0.0.1` and does not send chat text to the app or any remote service.
 
 <img src="docs/images/floating-window.png" alt="Codex Traffic Light floating widget" width="280">
 
@@ -13,10 +15,11 @@ A small Windows floating status light for Codex, ChatGPT Chat, and ChatGPT Work.
 - Green: the task is complete and ready for review; it automatically returns to idle after 10 minutes.
 - Off: idle, initial startup state, or a task was stopped.
 - Dynamically shows separate Chat, Work, and Codex panels only when they are active.
+- Connects to ChatGPT Web through the included Chrome/Edge extension and automatically detects Chat and Work status on `chatgpt.com`.
 - Supports single-light and three-light layouts, light/dark themes, sound toggle, tray menu, and optional launch at startup.
 - The widget is display-only during normal use. Status is driven automatically by Codex hooks, local Codex session events, and the optional browser extension.
 
-<img src="docs/images/multi-panel.png" alt="Chat, Work, and Codex multi-panel status window" width="720">
+<img src="docs/images/multi-panel.png" alt="ChatGPT Web and Codex status panels" width="320">
 
 ## Download and Install
 
@@ -34,7 +37,7 @@ Codex monitoring is now ready. To add ChatGPT web monitoring, install the browse
 
 After launch, the app stays in the Windows tray and shows a transparent floating status card. In normal use, you do not need to click the lights. They update automatically as ChatGPT or Codex state changes.
 
-Only active channels are shown. If Chat, Work, and Codex are active at the same time, the window expands horizontally to three panels. When everything is idle, it returns to one compact **All status: Idle** panel.
+Only active channels are shown. Active panels are stacked from top to bottom in `Chat → Work → Codex` order. When everything is idle, the window returns to one compact **All status: Idle** panel.
 
 <img src="docs/images/single-mode.png" alt="Single-light mode" width="320">
 
@@ -72,7 +75,7 @@ The included Manifest V3 extension supports Google Chrome and Microsoft Edge. Th
 
 Follow the same steps using `edge://extensions` and **Load unpacked**.
 
-The extension icon displays `ON` when it is connected to the desktop app. A red `!` means the app is closed or the local bridge is unavailable.
+The extension icon displays **`ON`** when ChatGPT Web is connected to the desktop app through the local bridge. A red **`!`** means the app is closed or the local bridge is unavailable.
 
 The first release monitors open ChatGPT tabs only. If a tab is closed, discarded by the browser, or the computer sleeps, a cloud Work task can no longer be observed and its panel is removed after the heartbeat timeout.
 
