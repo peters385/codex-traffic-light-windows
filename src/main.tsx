@@ -4,8 +4,17 @@ import { Bell, BellOff, Circle, List, Moon, Sun, X } from "lucide-react";
 import "./styles.css";
 
 type LightState = "working" | "done" | "waiting" | "idle" | "quit";
+type Channel = "chat" | "work" | "codex";
+type DisplayChannel = Channel | "all";
 type Theme = "dark" | "light";
 type Style = "triple" | "single";
+
+type ChannelState = {
+  channel: Channel;
+  state: Exclude<LightState, "quit">;
+  updatedAt: number;
+  reason: string;
+};
 
 type Preferences = {
   muted: boolean;
@@ -18,8 +27,10 @@ declare global {
   interface Window {
     codexTrafficLight: {
       onStateChange: (callback: (state: LightState) => void) => () => void;
+      onChannelStatesChange: (callback: (channels: ChannelState[]) => void) => () => void;
       onPreferencesChange: (callback: (preferences: Preferences) => void) => () => void;
       getState: () => Promise<LightState>;
+      getChannelStates: () => Promise<ChannelState[]>;
       setState: (state: LightState) => void;
       getPreferences: () => Promise<Preferences>;
       setPreferences: (preferences: Partial<Preferences>) => void;
@@ -40,6 +51,13 @@ const labels: Record<LightState, string> = {
   quit: "退出",
 };
 
+const channelLabels: Record<DisplayChannel, string> = {
+  chat: "Chat 状态",
+  work: "Work 状态",
+  codex: "Codex 状态",
+  all: "全部状态",
+};
+
 const lightColor: Record<(typeof orderedLights)[number], string> = {
   waiting: "#EF5B5B",
   working: "#F5B942",
@@ -54,8 +72,47 @@ const statusBadge: Record<LightState, string> = {
   quit: "退出",
 };
 
+type PanelState = {
+  channel: DisplayChannel;
+  state: Exclude<LightState, "quit">;
+};
+
+function StatusPanel({ panel, single }: { panel: PanelState; single: boolean }) {
+  const activeLight = panel.state === "idle" ? "idle" : panel.state;
+  const lights = single
+    ? [activeLight === "idle" ? "working" : activeLight]
+    : orderedLights;
+
+  return (
+    <section className="status-panel">
+      <header className="status-header">
+        <div className="status-title">{channelLabels[panel.channel]}</div>
+        <div className={`status-badge ${panel.state}`}>{statusBadge[panel.state]}</div>
+      </header>
+
+      <div className={single ? "single-light" : "lights"}>
+        {lights.map((light) => {
+          const isActive = activeLight === light;
+          const color = lightColor[light as keyof typeof lightColor];
+          return (
+            <div
+              key={light}
+              className={`lamp ${isActive ? "active" : ""} ${light}`}
+              style={{ "--lamp-color": color } as React.CSSProperties}
+              title={labels[light as LightState]}
+              aria-label={labels[light as LightState]}
+            >
+              <span />
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 function App() {
-  const [state, setState] = useState<LightState>("idle");
+  const [channels, setChannels] = useState<ChannelState[]>([]);
   const [preferences, setPreferencesState] = useState<Preferences>({
     muted: false,
     theme: "dark",
@@ -64,28 +121,26 @@ function App() {
   });
 
   useEffect(() => {
-    window.codexTrafficLight.getState().then(setState);
+    window.codexTrafficLight.getChannelStates().then(setChannels);
     window.codexTrafficLight.getPreferences().then(setPreferencesState);
-    const removeState = window.codexTrafficLight.onStateChange(setState);
-    const removePrefs = window.codexTrafficLight.onPreferencesChange((next) => {
-      setPreferencesState(next);
-    });
+    const removeChannels = window.codexTrafficLight.onChannelStatesChange(setChannels);
+    const removePrefs = window.codexTrafficLight.onPreferencesChange(setPreferencesState);
     return () => {
-      removeState();
+      removeChannels();
       removePrefs();
     };
   }, []);
 
-  const activeLight = useMemo(() => {
-    if (state === "waiting") return "waiting";
-    if (state === "working") return "working";
-    if (state === "done") return "done";
-    return "idle";
-  }, [state]);
+  const panels = useMemo<PanelState[]>(() => {
+    if (!channels.length) return [{ channel: "all", state: "idle" }];
+    return channels.map((channel) => ({
+      channel: channel.channel,
+      state: channel.state,
+    }));
+  }, [channels]);
 
   const dark = preferences.theme === "dark";
   const single = preferences.style === "single";
-  const statusTone = state === "working" || state === "done" || state === "waiting" ? state : "idle";
 
   const updatePreferences = (patch: Partial<Preferences>) => {
     const next = { ...preferences, ...patch };
@@ -94,12 +149,10 @@ function App() {
   };
 
   return (
-    <main className={`shell ${dark ? "dark" : "light"} ${single ? "single" : "triple"}`}>
+    <main
+      className={`shell ${dark ? "dark" : "light"} ${single ? "single" : "triple"} panels-${panels.length}`}
+    >
       <section className="body">
-        <header className="status-header">
-          <div className="status-title">Codex 状态</div>
-          <div className={`status-badge ${statusTone}`}>{statusBadge[state]}</div>
-        </header>
         <button
           className="close"
           title="退出"
@@ -112,22 +165,10 @@ function App() {
           <X size={14} strokeWidth={2.4} aria-hidden="true" />
         </button>
 
-        <div className={single ? "single-light" : "lights"}>
-          {(single ? [activeLight === "idle" ? "working" : activeLight] : orderedLights).map((light) => {
-            const isActive = activeLight === light;
-            const color = lightColor[light as keyof typeof lightColor];
-            return (
-              <div
-                key={light}
-                className={`lamp ${isActive ? "active" : ""} ${light}`}
-                style={{ "--lamp-color": color } as React.CSSProperties}
-                title={labels[light as LightState]}
-                aria-label={labels[light as LightState]}
-              >
-                <span />
-              </div>
-            );
-          })}
+        <div className="panel-grid">
+          {panels.map((panel) => (
+            <StatusPanel key={panel.channel} panel={panel} single={single} />
+          ))}
         </div>
 
         <div className="controls" onDoubleClick={(event) => event.stopPropagation()}>
