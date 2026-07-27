@@ -301,14 +301,14 @@ button {
 
 .controls {
   display: flex;
-  gap: 7px;
+  gap: 6px;
   margin-top: 8px;
   -webkit-app-region: no-drag;
 }
 
 .control-button {
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   border: 1px solid rgba(48, 52, 59, 0.08);
   border-radius: 50%;
   padding: 0;
